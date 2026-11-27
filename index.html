@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Денди-полка</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: тёплый ретро-вечер у телевизора, без лишних слов
+   IDEA: полка картриджей рядом с кинескопом — выбрал картридж, он «вставился» в телевизор
+   PICTURE: сам экран-телевизор с игрой, в корпусе с лампой и кнопками
+   COLOUR and TYPE: фамикомовский красный, золото, тёмный корпус; Press Start 2P для заголовков, Inter для текста
+   LAYOUT: телевизор сверху/слева, полка справа; на телефоне — экран, сенсорный пульт, полка */
+:root{color-scheme:light dark;--bg:light-dark(#efe9df,#121015);--ink:light-dark(#1d1a1f,#efe9df);--muted:light-dark(#6b6470,#a39ba8);
+--panel:light-dark(#fffaf2,#1c1920);--line:light-dark(#d9cfc1,#2f2a35);--red:#c8102e;--gold:#e0b44c;--case:#2a2530;--case2:#1a171e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,.px{font-family:"Press Start 2P",monospace;font-weight:400}
+header{display:flex;align-items:center;gap:14px;padding:18px max(4vw,16px) 6px;flex-wrap:wrap}
+h1{font-size:clamp(15px,2.4vw,22px);margin:0;line-height:1.3}
+h1 b{color:var(--red);font-weight:400}
+header p{margin:0;color:var(--muted);font-size:14px}
+main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(16px,2.5vw,32px);padding:14px max(4vw,16px) 40px;max-width:1400px;margin:0 auto;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.tv{background:linear-gradient(160deg,#3a3341,var(--case) 40%,var(--case2));border-radius:22px;padding:clamp(12px,2vw,22px);box-shadow:0 18px 40px #0006,inset 0 1px 0 #ffffff1f}
+.screen{position:relative;aspect-ratio:256/240;background:#000;border-radius:14px;overflow:hidden;box-shadow:inset 0 0 0 3px #0008,inset 0 0 40px #000}
+canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.screen.crt::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(#0000 0 2px,#0000002e 2px 3px);border-radius:14px}
+.drop{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:14px;padding:24px;color:#efe9df;background:radial-gradient(circle at 50% 40%,#2b2531,#0b0a0d)}
+.drop .px{font-size:clamp(11px,1.6vw,14px);line-height:1.8;color:var(--gold)}
+.drop p{margin:0;max-width:34em;font-size:15px;color:#cfc6d6}
+.drop.hot{outline:4px dashed var(--gold);outline-offset:-14px}
+.paused{position:absolute;inset:0;display:none;place-content:center;background:#0008;color:#fff;font-size:14px}
+.screen.is-paused .paused{display:grid}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.led{width:10px;height:10px;border-radius:50%;background:#4a1520;box-shadow:inset 0 0 2px #000;margin-inline-end:4px}
+.led.on{background:#ff3b4f;box-shadow:0 0 10px #ff3b4f}
+.now{color:#efe9df;font-size:14px;flex:1 1 180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button,.btn{font:600 14px Inter,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #ffffff22;background:#3b3443;color:#efe9df;cursor:pointer}
+button:hover,.btn:hover{background:#4a4254}
+button:focus-visible,input:focus-visible,.btn:focus-within{outline:3px solid var(--gold);outline-offset:2px}
+button.primary{background:var(--red);border-color:#ff5a6e55}
+button:disabled{opacity:.45;cursor:default}
+.btn input{position:absolute;width:1px;height:1px;opacity:0}
+.btn{display:inline-flex;align-items:center;position:relative}
+.keys{margin-top:12px;color:#a39ba8;font-size:13px}
+.keys kbd{font:12px Inter,sans-serif;background:#ffffff14;border:1px solid #ffffff22;border-radius:5px;padding:1px 6px;color:#efe9df}
+.pad{display:none;grid-template-columns:1fr auto 1fr;align-items:center;margin-top:14px;gap:10px;user-select:none;-webkit-user-select:none;touch-action:none}
+@media(hover:none),(max-width:600px){.pad{display:grid}.keys{display:none}}
+.dpad{display:grid;grid-template:repeat(3,52px)/repeat(3,52px)}
+.dpad span,.ab span,.mid span{display:grid;place-content:center;background:#3b3443;color:#efe9df;border-radius:10px;font-weight:600}
+.dpad span:active,.ab span:active,.mid span.down,.dpad span.down,.ab span.down{background:var(--red)}
+.mid{display:flex;gap:8px}.mid span{padding:8px 10px;font-size:12px;border-radius:20px}
+.ab{display:flex;gap:12px;justify-self:end}.ab span{width:64px;height:64px;border-radius:50%;background:var(--red);font-size:18px}
+.ab span.down{background:#ff5a6e}
+.shelf{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;max-height:min(84vh,900px)}
+.shelf h2{font-size:17px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.shelf h2 small{color:var(--muted);font-weight:400;font-size:13px}
+input[type=search]{width:100%;font:16px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.filters{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
+.filters button{min-height:36px;padding:0 12px;background:transparent;color:var(--ink);border-color:var(--line);font-size:13px}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+ul{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1;scrollbar-width:thin}
+li button{width:100%;display:flex;gap:12px;align-items:center;text-align:start;background:transparent;color:var(--ink);border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 6px;min-height:48px;font-weight:400}
+li button:hover{background:light-dark(#f3ebdf,#26222b)}
+li button.cur{background:light-dark(#f8dfe2,#3a1c24)}
+.cart{flex:none;width:30px;height:36px;border-radius:4px 4px 2px 2px;background:linear-gradient(#3b3443 0 30%,var(--c) 30% 85%,#3b3443 85%);position:relative}
+.cart::after{content:"";position:absolute;left:5px;right:5px;bottom:-3px;height:3px;background:#b9a46a}
+.num{font:11px "Press Start 2P",monospace;color:var(--muted);flex:none;width:3.4em}
+.ttl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.star{margin-inline-start:auto;color:var(--gold);flex:none}
+.empty{color:var(--muted);padding:20px 4px;font-size:14px}
+.foot{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
+.foot button{min-height:38px;font-size:13px;background:transparent;color:var(--muted);border-color:var(--line)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1d1a1f;color:#efe9df;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Денди<b>·</b>полка</h1>
+  <p>Свой эмулятор NES прямо в браузере. Игры хранятся только у тебя.</p>
+</header>
+<main>
+  <section>
+    <div class="tv">
+      <div class="screen crt" id="screen">
+        <canvas id="cv" width="256" height="240"></canvas>
+        <div class="paused px">ПАУЗА</div>
+        <label class="drop" id="drop">
+          <span class="px">ВСТАВЬ КАРТРИДЖ</span>
+          <p>Перетащи сюда архив <b>Super_Game_VCD_300_NES_ROMs.zip</b> или отдельные <b>.nes</b>-файлы — либо нажми, чтобы выбрать. Полка запомнит их в этом браузере.</p>
+          <input type="file" id="file" accept=".zip,.nes" multiple hidden>
+        </label>
+      </div>
+      <div class="bar">
+        <span class="led" id="led"></span>
+        <span class="now" id="now">Картридж не вставлен</span>
+        <button id="bPause" disabled>Пауза</button>
+        <button id="bReset" disabled>Сброс</button>
+        <button id="bSave" disabled>Сохр.</button>
+        <button id="bLoad" disabled>Загр.</button>
+        <button id="bMir" disabled title="Если фон рвётся при прокрутке">Зеркало</button>
+        <button id="bSound">Звук: вкл</button>
+        <button id="bFull">На весь экран</button>
+      </div>
+      <div class="keys">Стрелки — крестовина · <kbd>X</kbd> A · <kbd>Z</kbd> B · <kbd>Enter</kbd> Start · <kbd>Shift</kbd> Select · <kbd>P</kbd> пауза · <kbd>F2</kbd>/<kbd>F4</kbd> сохр./загр. Геймпад тоже работает.</div>
+      <div class="pad" id="pad">
+        <div class="dpad"><i></i><span data-b="4">▲</span><i></i><span data-b="6">◀</span><i></i><span data-b="7">▶</span><i></i><span data-b="5">▼</span><i></i></div>
+        <div class="mid"><span data-b="2">SELECT</span><span data-b="3">START</span></div>
+        <div class="ab"><span data-b="1">B</span><span data-b="0">A</span></div>
+      </div>
+    </div>
+  </section>
+  <aside class="shelf">
+    <h2>Полка <small id="count">пусто</small></h2>
+    <input type="search" id="q" placeholder="Найти игру: contra, mario, 047…" autocomplete="off">
+    <div class="filters" id="filters">
+      <button data-f="all" aria-pressed="true">Все</button>
+      <button data-f="fav" aria-pressed="false">★ Избранное</button>
+      <button data-f="named" aria-pressed="false">С названием</button>
+    </div>
+    <ul id="list"><li class="empty">Здесь появятся игры после загрузки архива.</li></ul>
+    <div class="foot">
+      <label class="btn" style="min-height:38px;font-size:13px;background:transparent;color:var(--muted);border-color:var(--line)">Добавить файлы<input type="file" id="file2" accept=".zip,.nes" multiple></label>
+      <button id="bClear">Очистить полку</button>
+    </div>
+  </aside>
+</main>
+<div class="toast" id="toast"></div>
+<script src="https://unpkg.com/jsnes@1.2.1/dist/jsnes.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d'),img=ctx.createImageData(256,240),buf32=new Uint32Array(img.data.buffer);
+let games=[],cur=null,nes=null,running=false,paused=false,filter='all',favs=new Set(),audio=null,sound=true;
+const AB=8192,aL=new Float32Array(AB),aR=new Float32Array(AB);let aW=0,aRd=0;
+try{favs=new Set(JSON.parse(localStorage.getItem('dp-favs')||'[]'))}catch(e){}
+try{sound=localStorage.getItem('dp-sound')!=='0'}catch(e){}
+const toast=t=>{const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2200)};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- ZIP (без библиотек) ---------- */
+async function inflate(u8){const ds=new DecompressionStream('deflate-raw');const s=new Blob([u8]).stream().pipeThrough(ds);return new Uint8Array(await new Response(s).arrayBuffer())}
+async function unzip(ab){
+  const u=new Uint8Array(ab),dv=new DataView(ab),out=[];let e=-1;
+  for(let i=u.length-22;i>=Math.max(0,u.length-65558);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}
+  if(e<0)throw new Error('Это не zip');
+  let p=dv.getUint32(e+16,true);const n=dv.getUint16(e+10,true),td=new TextDecoder();
+  for(let k=0;k<n;k++){
+    const m=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+    const name=td.decode(u.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;
+    if(!/\.nes$/i.test(name))continue;
+    const ds=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true),raw=u.subarray(ds,ds+cs);
+    out.push({name:name.split('/').pop(),data:m===0?raw.slice():await inflate(raw)});
+  }
+  return out;
+}
+
+/* ---------- Хранилище (IndexedDB) ---------- */
+let dbp=null;
+function db(){if(dbp)return dbp;dbp=new Promise((res,rej)=>{try{const r=indexedDB.open('dendy-polka',2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('roms'))d.createObjectStore('roms');if(!d.objectStoreNames.contains('states'))d.createObjectStore('states')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});return dbp}
+async function dbAll(){const d=await db();return new Promise((res,rej)=>{const t=d.transaction('roms').objectStore('roms'),ks=t.getAllKeys(),vs=t.getAll();vs.onsuccess=()=>res(ks.result.map((k,i)=>({name:k,data:new Uint8Array(vs.result[i])})));vs.onerror=()=>rej(vs.error)})}
+async function dbPut(list){const d=await db();return new Promise((res,rej)=>{const t=d.transaction('roms','readwrite');for(const g of list)t.objectStore('roms').put(g.data.buffer.slice(g.data.byteOffset,g.data.byteOffset+g.data.byteLength),g.name);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
+async function kv(store,key,val){const d=await db();return new Promise((res,rej)=>{const t=d.transaction(store,val===undefined?'readonly':'readwrite'),o=t.objectStore(store),r=val===undefined?o.get(key):o.put(val,key);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function dbClear(){const d=await db();return new Promise(res=>{const t=d.transaction('roms','readwrite');t.objectStore('roms').clear();t.oncomplete=res})}
+
+/* ---------- Полка ---------- */
+const COLORS=['#c8102e','#e0b44c','#2a7fbf','#3c9a5f','#8a4fbf','#d9682b','#2fa6a0','#b8336a'];
+function meta(name){
+  const base=name.replace(/\.nes$/i,''),m=base.match(/^(\d{1,3})\s*-\s*(.*)$/);
+  const num=m?m[1]:'',title=(m?m[2]:base).replace(/\s*\((Japan|USA|Europe|World|Asia|En|Rev \d|Pirate|Unl|NINA-06)[^)]*\)/g,'').trim();
+  return {num,title,named:!/^Game \d+$/.test(title)};
+}
+function addGames(list){
+  const have=new Map(games.map(g=>[g.name,g]));
+  for(const g of list){if(g.data.length<16||g.data[0]!==0x4e||g.data[1]!==0x45)continue;have.set(g.name,Object.assign({name:g.name,data:g.data},meta(g.name)))}
+  games=[...have.values()].sort((a,b)=>(a.num||'999').localeCompare(b.num||'999')||a.title.localeCompare(b.title));
+  render();
+}
+function render(){
+  const q=$('q').value.trim().toLowerCase();
+  const vis=games.filter(g=>(filter!=='fav'||favs.has(g.name))&&(filter!=='named'||g.named)&&(!q||g.title.toLowerCase().includes(q)||g.num.includes(q)));
+  $('count').textContent=games.length?`${games.length} игр`:'пусто';
+  $('list').innerHTML=vis.length?vis.map(g=>`<li><button data-n="${esc(g.name)}" class="${cur&&cur.name===g.name?'cur':''}"><span class="cart" style="--c:${COLORS[(+g.num||g.title.length)%COLORS.length]}"></span><span class="num">${esc(g.num)}</span><span class="ttl">${esc(g.title)}</span>${favs.has(g.name)?'<span class="star">★</span>':''}</button></li>`).join(''):`<li class="empty">${games.length?'Ничего не нашлось.':'Здесь появятся игры после загрузки архива.'}</li>`;
+}
+async function ingest(files){
+  let got=[];
+  for(const f of files){
+    try{const ab=await f.arrayBuffer();if(/\.zip$/i.test(f.name))got=got.concat(await unzip(ab));else if(/\.nes$/i.test(f.name))got.push({name:f.name,data:new Uint8Array(ab)})}
+    catch(e){toast('Не получилось прочитать '+f.name)}
+  }
+  if(!got.length){toast('В файлах не нашлось .nes-игр');return}
+  addGames(got);toast(`На полке ${games.length} игр`);
+  try{await dbPut(got)}catch(e){toast('Браузер не дал сохранить полку — после перезагрузки загрузи архив снова')}
+}
+
+/* ---------- Звук ---------- */
+function ensureAudio(){
+  if(audio||!sound)return;
+  try{const AC=window.AudioContext||window.webkitAudioContext;audio=new AC();const sp=audio.createScriptProcessor(1024,0,2);
+    sp.onaudioprocess=e=>{const L=e.outputBuffer.getChannelData(0),R=e.outputBuffer.getChannelData(1);for(let i=0;i<L.length;i++){if(aRd!==aW&&running&&!paused){L[i]=aL[aRd];R[i]=aR[aRd];aRd=(aRd+1)&(AB-1)}else{L[i]=R[i]=0}}};
+    sp.connect(audio.destination);audio.resume&&audio.resume()}catch(e){audio=null}
+}
+
+/* ---------- Эмулятор ---------- */
+function makeNES(){
+  return new jsnes.NES({sampleRate:audio?audio.sampleRate:44100,
+    onFrame:fb=>{for(let i=0;i<61440;i++)buf32[i]=0xff000000|fb[i];ctx.putImageData(img,0,0)},
+    onAudioSample:(l,r)=>{if(!sound)return;aL[aW]=l;aR[aW]=r;aW=(aW+1)&(AB-1);if(aW===aRd)aRd=(aRd+1)&(AB-1)}});
+}
+function toBin(u8){let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return s}
+function mirrorKey(g){return 'dp-mir:'+g.name}
+function start(g){
+  ensureAudio();
+  const data=g.data.slice();
+  try{const f=localStorage.getItem(mirrorKey(g));if(f==='1')data[6]^=1}catch(e){}
+  nes=makeNES();
+  try{nes.loadROM(toBin(data))}catch(e){toast('Эта игра не запускается в эмуляторе');return}
+  cur=g;running=true;setPaused(false);aW=aRd=0;
+  $('drop').hidden=true;$('now').textContent=(g.num?g.num+' · ':'')+g.title;$('led').classList.add('on');
+  for(const b of ['bPause','bReset','bSave','bLoad','bMir'])$(b).disabled=false;
+  $('bMir').textContent='Зеркало: '+((data[6]&1)?'верт.':'гор.');
+  try{localStorage.setItem('dp-last',g.name)}catch(e){}
+  render();
+}
+function setPaused(v){paused=v;$('screen').classList.toggle('is-paused',v&&running);$('bPause').textContent=v?'Дальше':'Пауза'}
+let acc=0,last=0;
+function loop(t){
+  requestAnimationFrame(loop);
+  if(!running||paused||!nes){last=t;return}
+  acc+=Math.min(100,t-(last||t));last=t;pollPad();
+  let n=0;
+  while(acc>=1000/60&&n<4){try{nes.frame()}catch(e){running=false;$('led').classList.remove('on');toast('Игра зависла — попробуй «Сброс» или другую игру');break}acc-=1000/60;n++}
+}
+requestAnimationFrame(loop);
+
+/* ---------- Управление ---------- */
+const C=jsnes.Controller,BT=[C.BUTTON_A,C.BUTTON_B,C.BUTTON_SELECT,C.BUTTON_START,C.BUTTON_UP,C.BUTTON_DOWN,C.BUTTON_LEFT,C.BUTTON_RIGHT];
+const KEYS={KeyX:0,KeyK:0,KeyZ:1,KeyJ:1,ShiftLeft:2,ShiftRight:2,Enter:3,ArrowUp:4,KeyW:4,ArrowDown:5,KeyS:5,ArrowLeft:6,KeyA:6,ArrowRight:7,KeyD:7};
+const held=new Set();
+function press(i,down,src){const k=src+i;if(down===held.has(k))return;down?held.add(k):held.delete(k);if(nes)(down?nes.buttonDown:nes.buttonUp).call(nes,1,BT[i])}
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.code in KEYS&&cur){press(KEYS[e.code],true,'k');e.preventDefault();return}
+  if(e.code==='KeyP'&&cur){setPaused(!paused)}
+  if(e.code==='F2'&&cur){e.preventDefault();saveState()}
+  if(e.code==='F4'&&cur){e.preventDefault();loadState()}
+});
+document.addEventListener('keyup',e=>{if(e.code in KEYS)press(KEYS[e.code],false,'k')});
+const GP={0:1,1:0,2:1,3:0,8:2,9:3,12:4,13:5,14:6,15:7};
+function pollPad(){
+  const pads=navigator.getGamepads?navigator.getGamepads():[];const p=[...pads].find(Boolean);if(!p)return;
+  const st=new Array(8).fill(false);
+  for(const b in GP)if(p.buttons[b]&&p.buttons[b].pressed)st[GP[b]]=true;
+  const ax=p.axes[0]||0,ay=p.axes[1]||0;if(ax<-.5)st[6]=true;if(ax>.5)st[7]=true;if(ay<-.5)st[4]=true;if(ay>.5)st[5]=true;
+  st.forEach((v,i)=>press(i,v,'g'));
+}
+for(const el of document.querySelectorAll('#pad [data-b]')){
+  const i=+el.dataset.b,on=e=>{e.preventDefault();ensureAudio();el.classList.add('down');press(i,true,'t')},off=e=>{e.preventDefault();el.classList.remove('down');press(i,false,'t')};
+  el.addEventListener('pointerdown',on);el.addEventListener('pointerup',off);el.addEventListener('pointercancel',off);el.addEventListener('pointerleave',off);
+}
+
+/* ---------- Сохранения ---------- */
+async function saveState(){if(!cur||!nes)return;try{await kv('states',cur.name,JSON.stringify(nes.toJSON()));toast('Сохранено')}catch(e){toast('Не получилось сохранить')}}
+async function loadState(){if(!cur||!nes)return;try{const st=await kv('states',cur.name);if(!st){toast('Для этой игры сохранения нет');return}nes.fromJSON(JSON.parse(st));running=true;setPaused(false);toast('Загружено')}catch(e){toast('Не получилось загрузить')}}
+
+/* ---------- Кнопки ---------- */
+$('list').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(!b)return;const g=games.find(x=>x.name===b.dataset.n);if(g)start(g)});
+$('list').addEventListener('contextmenu',e=>{const b=e.target.closest('button[data-n]');if(!b)return;e.preventDefault();const n=b.dataset.n;favs.has(n)?favs.delete(n):favs.add(n);try{localStorage.setItem('dp-favs',JSON.stringify([...favs]))}catch(x){}render();toast(favs.has(n)?'Добавлено в избранное':'Убрано из избранного')});
+$('q').addEventListener('input',render);
+$('filters').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filter=b.dataset.f;for(const x of $('filters').children)x.setAttribute('aria-pressed',x===b);render()});
+$('bPause').onclick=()=>setPaused(!paused);
+$('bReset').onclick=()=>cur&&start(cur);
+$('bSave').onclick=saveState;$('bLoad').onclick=loadState;
+$('bMir').onclick=()=>{if(!cur)return;try{const k=mirrorKey(cur);localStorage.setItem(k,localStorage.getItem(k)==='1'?'0':'1')}catch(e){}start(cur);toast('Зеркалирование переключено, игра перезапущена')};
+const syncSound=()=>{$('bSound').textContent='Звук: '+(sound?'вкл':'выкл')};syncSound();
+$('bSound').onclick=()=>{sound=!sound;try{localStorage.setItem('dp-sound',sound?'1':'0')}catch(e){}if(sound)ensureAudio();aW=aRd=0;syncSound()};
+$('bFull').onclick=()=>{const s=$('screen');try{(document.fullscreenElement?document.exitFullscreen():(s.requestFullscreen||s.webkitRequestFullscreen).call(s)).catch?.(()=>toast('Полный экран недоступен'))}catch(e){toast('Полный экран недоступен')}};
+$('bClear').onclick=async()=>{if($('bClear').dataset.sure!=='1'){$('bClear').dataset.sure='1';$('bClear').textContent='Точно очистить?';setTimeout(()=>{$('bClear').dataset.sure='';$('bClear').textContent='Очистить полку'},3000);return}
+  try{await dbClear()}catch(e){}games=[];running=false;cur=null;$('drop').hidden=false;$('now').textContent='Картридж не вставлен';$('led').classList.remove('on');render();toast('Полка очищена')};
+for(const id of ['file','file2'])$(id).addEventListener('change',e=>{ingest([...e.target.files]);e.target.value=''});
+const drop=$('drop');
+['dragenter','dragover'].forEach(t=>document.addEventListener(t,e=>{e.preventDefault();drop.classList.add('hot')}));
+['dragleave','drop'].forEach(t=>document.addEventListener(t,e=>{e.preventDefault();if(t==='drop'||e.target===drop)drop.classList.remove('hot')}));
+document.addEventListener('drop',e=>{if(e.dataTransfer&&e.dataTransfer.files.length)ingest([...e.dataTransfer.files])});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)setPaused(true)});
+
+/* ---------- Старт ---------- */
+(async()=>{try{const saved=await dbAll();if(saved.length){addGames(saved);let ln=null;try{ln=localStorage.getItem('dp-last')}catch(e){}const g=games.find(x=>x.name===ln);if(g){$('now').textContent='Последняя: '+g.title+' — выбери на полке'}toast(`Полка загружена: ${games.length} игр`)}}catch(e){}})();
+}
+</script>
+</body>
+</html>
