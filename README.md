@@ -2,7 +2,7 @@
 
 A browser-based NES / Dendy emulator, built to play the games from the **Super Game VCD 300** disc again.
 
-**Live site:** https://doncruze.github.io/DVD_GAMES/
+**Live site:** 
 
 ## What was that disc?
 
